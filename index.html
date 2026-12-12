@@ -332,11 +332,10 @@
   function render() {
     var ms = remainingMs();
     var done = ms <= 0;
-    var sec = done ? Math.floor(-ms / 1000) : Math.ceil(ms / 1000);
-    var text = done ? '+' + fmt(sec, false) : fmt(sec, run.total >= 3600);
+    var sec = done ? 0 : Math.ceil(ms / 1000); // bitince 0'da durur, ileri saymaz
+    var text = fmt(sec, run.total >= 3600);
     var d = $('digits');
 
-    if (done && sec === 0) text = '00:00';
     if (text !== lastShown) {
       d.textContent = text;
       // Son 3 saniyede tık sesi
@@ -468,6 +467,11 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && actx && actx.state === 'suspended' && actx.resume) actx.resume();
   });
+
+  // ---------- İnternetsiz çalışma ----------
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 
   // ---------- Başlangıç: yarım kalan sayaç varsa devam et ----------
   showPick();

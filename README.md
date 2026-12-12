@@ -19,5 +19,7 @@ Eski iPad'ler (iOS 12 / Safari 12) için tam ekran geri sayım. Tek bir HTML dos
 
 ## Notlar
 
+- Süre dolunca sayaç 00:00'da durur.
+- İlk açılıştan sonra internet olmadan da çalışır (dosyalar cihazda saklanır).
 - Sayaç bitiş zamanını cihazda saklar. Sayfa kapanıp açılsa da kaldığı yerden devam eder.
 - Kod, Safari 12'de olmayan JavaScript ve CSS özelliklerini bilerek kullanmaz.
