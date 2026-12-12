@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sayaç">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Sayaç</title>
+<!--
+  iPad Air (iOS 12 / Safari 12) için tam ekran geri sayım.
+  Bilerek KULLANILMAYANLAR: ?. ve ?? operatörleri, flex "gap", CSS aspect-ratio, Wake Lock API.
+-->
+<style>
+  :root {
+    --bg: #000;
+    --panel: #18181b;
+    --panel2: #27272c;
+    --text: #f5f5f5;
+    --muted: #9a9aa2;
+    --accent: #ff9f1c;
+    --warn: #ffcc33;
+    --danger: #ff3b30;
+    --ok: #34c759;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+  body {
+    font: 17px/1.3 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+    -webkit-touch-callout: none;
+  }
+  button {
+    font: inherit; color: inherit; cursor: pointer; border: 0; background: none;
+    touch-action: manipulation; /* çift dokunmada yakınlaştırmayı ve gecikmeyi kapatır */
+  }
+  .hidden { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum"; }
+
+  .view {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+    -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+    padding: 20px; padding-top: 30px; padding-top: calc(20px + env(safe-area-inset-top));
+  }
+
+  /* ---------- Süre seçme ekranı ---------- */
+  #setup { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .title { font-size: 22px; font-weight: 600; color: var(--muted); margin-bottom: 18px; letter-spacing: .5px; }
+  .picker { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .unit { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; }
+  .unit .val { font-size: 110px; font-weight: 300; line-height: 1.05; min-width: 1.25em; text-align: center; }
+  .unit .lbl { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .sep { font-size: 90px; font-weight: 200; color: var(--muted); margin: 0 6px 34px; }
+  .step {
+    width: 92px; height: 56px; border-radius: 14px; background: var(--panel); font-size: 34px; line-height: 56px;
+    margin: 8px 0;
+  }
+  .step:active, .preset:active, .big:active, .ctrl:active { background: var(--panel2); }
+  .presets { margin-top: 26px; max-width: 760px; text-align: center; }
+  .preset {
+    display: inline-block; margin: 5px; padding: 12px 18px; min-width: 84px; border-radius: 26px;
+    background: var(--panel); font-size: 18px;
+  }
+  .big {
+    margin-top: 28px; padding: 18px 70px; border-radius: 40px; font-size: 26px; font-weight: 700;
+    background: var(--accent); color: #111;
+  }
+  .big:active { background: #e08a10; }
+  .big[disabled] { opacity: .35; }
+  .opts { margin-top: 22px; color: var(--muted); font-size: 15px; }
+  .opts button { padding: 8px 14px; border-radius: 18px; background: var(--panel); margin: 0 4px; }
+  .opts button.on { background: var(--panel2); color: var(--text); }
+  .tip { margin-top: 18px; font-size: 13px; color: #6d6d75; max-width: 560px; text-align: center; line-height: 1.5; }
+
+  /* ---------- Sayaç ekranı ---------- */
+  #run { padding: 0; -webkit-justify-content: center; justify-content: center; }
+  #digits { font-weight: 200; line-height: 1; white-space: nowrap; letter-spacing: -0.02em; }
+  #digits.warn { color: var(--warn); }
+  #digits.danger { color: var(--danger); font-weight: 300; }
+  #status {
+    font-size: 24px; font-weight: 600; letter-spacing: 3px; color: var(--muted); height: 34px; margin-top: 8px;
+  }
+  #status.blink { -webkit-animation: blink 1.2s steps(2, start) infinite; animation: blink 1.2s steps(2, start) infinite; }
+  @-webkit-keyframes blink { to { visibility: hidden; } }
+  @keyframes blink { to { visibility: hidden; } }
+
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: #111; }
+  .bar i { display: block; height: 100%; width: 100%; background: var(--accent); -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+
+  .controls {
+    position: absolute; left: 0; right: 0; bottom: 26px; text-align: center;
+    padding-bottom: env(safe-area-inset-bottom);
+    -webkit-transition: opacity .3s; transition: opacity .3s;
+  }
+  .controls.faded { opacity: 0; pointer-events: none; }
+  .ctrl {
+    display: inline-block; margin: 0 8px; padding: 16px 28px; min-width: 150px; border-radius: 34px;
+    background: var(--panel); font-size: 21px; font-weight: 600;
+  }
+  .ctrl.primary { background: var(--accent); color: #111; }
+  .ctrl.primary:active { background: #e08a10; }
+  .hint { position: absolute; top: 18px; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font-size: 14px; color: #55555c; }
+
+  /* Süre doldu: ekran yanıp söner */
+  #run.done { -webkit-animation: flash 1s infinite; animation: flash 1s infinite; }
+  #run.done.quiet { -webkit-animation: none; animation: none; background: #3a0b09; }
+  #run.done #digits { color: #fff; }
+  #run.done #status { color: #fff; }
+  @-webkit-keyframes flash { 0%, 49% { background: var(--danger); } 50%, 100% { background: #000; } }
+  @keyframes flash { 0%, 49% { background: var(--danger); } 50%, 100% { background: #000; } }
+</style>
+</head>
+<body>
+
+<!-- ===== Süre seçme ===== -->
+<div class="view" id="setup">
+  <div class="title">GERİ SAYIM</div>
+  <div class="picker">
+    <div class="unit" data-unit="h">
+      <button class="step" data-d="1">+</button>
+      <div class="val num" id="vh">0</div>
+      <div class="lbl">saat</div>
+      <button class="step" data-d="-1">&minus;</button>
+    </div>
+    <div class="sep">:</div>
+    <div class="unit" data-unit="m">
+      <button class="step" data-d="1">+</button>
+      <div class="val num" id="vm">05</div>
+      <div class="lbl">dakika</div>
+      <button class="step" data-d="-1">&minus;</button>
+    </div>
+    <div class="sep">:</div>
+    <div class="unit" data-unit="s">
+      <button class="step" data-d="1">+</button>
+      <div class="val num" id="vs">00</div>
+      <div class="lbl">saniye</div>
+      <button class="step" data-d="-1">&minus;</button>
+    </div>
+  </div>
+
+  <div class="presets" id="presets">
+    <button class="preset" data-sec="30">30 sn</button>
+    <button class="preset" data-sec="60">1 dk</button>
+    <button class="preset" data-sec="120">2 dk</button>
+    <button class="preset" data-sec="180">3 dk</button>
+    <button class="preset" data-sec="300">5 dk</button>
+    <button class="preset" data-sec="600">10 dk</button>
+    <button class="preset" data-sec="900">15 dk</button>
+    <button class="preset" data-sec="1200">20 dk</button>
+    <button class="preset" data-sec="1800">30 dk</button>
+    <button class="preset" data-sec="2700">45 dk</button>
+    <button class="preset" data-sec="3600">1 saat</button>
+  </div>
+
+  <button class="big" id="start">BAŞLAT</button>
+
+  <div class="opts">
+    Ses:
+    <button id="soundOn">Açık</button><button id="soundOff">Kapalı</button>
+  </div>
+  <div class="tip">
+    Ekranın kapanmaması için: Ayarlar &rsaquo; Ekran ve Parlaklık &rsaquo; Otomatik Kilit &rsaquo; <b>Hiçbir Zaman</b>.
+    Ses gelmezse iPad'in yan düğmesinin sessize alınmadığını kontrol edin.
+  </div>
+</div>
+
+<!-- ===== Sayaç ===== -->
+<div class="view hidden" id="run">
+  <div class="hint" id="hint">Düğmeleri göstermek için ekrana dokunun</div>
+  <div id="digits" class="num">00:00</div>
+  <div id="status"></div>
+  <div class="controls" id="controls">
+    <button class="ctrl primary" id="pause">Duraklat</button>
+    <button class="ctrl" id="plus">+1 dk</button>
+    <button class="ctrl" id="stop">Bitir</button>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Depolama ----------
+  var store = {
+    get: function (k, d) {
+      try { var v = localStorage.getItem('sayac.' + k); return v === null ? d : JSON.parse(v); }
+      catch (e) { return d; }
+    },
+    set: function (k, v) { try { localStorage.setItem('sayac.' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Seçili süre (saniye) ve çalışma durumu.
+  // run: { total, endAt (ms, çalışırken), left (ms, duraklatılmışken), paused }
+  var pick = store.get('pick', 300);
+  var run = store.get('run', null);
+  var sound = store.get('sound', true);
+
+  // ---------- Ses (Web Audio; iOS'ta ilk dokunuşta açılmalı) ----------
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var actx = null;
+  function unlockAudio() {
+    if (!AC) return;
+    try {
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended' && actx.resume) actx.resume();
+      var b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource();
+      s.buffer = b; s.connect(actx.destination); s.start(0);
+    } catch (e) {}
+  }
+  function tone(freq, start, dur, vol) {
+    if (!actx || !sound) return;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  function tick() { if (actx) tone(1000, actx.currentTime, 0.12, 0.35); }
+  function alarmBurst() {
+    if (!actx) return;
+    var t = actx.currentTime;
+    tone(880, t, 0.18, 0.8); tone(880, t + 0.25, 0.18, 0.8); tone(1175, t + 0.5, 0.3, 0.8);
+  }
+
+  // ---------- Biçim ----------
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmt(sec, forceHours) {
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return (h || forceHours) ? h + ':' + pad(m) + ':' + pad(s) : pad(m) + ':' + pad(s);
+  }
+
+  // ---------- Süre seçme ekranı ----------
+  function showPick() {
+    var h = Math.floor(pick / 3600), m = Math.floor(pick % 3600 / 60), s = pick % 60;
+    $('vh').textContent = h; $('vm').textContent = pad(m); $('vs').textContent = pad(s);
+    $('start').disabled = pick <= 0;
+    $('soundOn').className = sound ? 'on' : '';
+    $('soundOff').className = sound ? '' : 'on';
+  }
+  function bump(unit, d) {
+    var h = Math.floor(pick / 3600), m = Math.floor(pick % 3600 / 60), s = pick % 60;
+    if (unit === 'h') h = (h + d + 24) % 24;
+    if (unit === 'm') m = (m + d + 60) % 60;
+    if (unit === 's') s = (s + d + 60) % 60;
+    pick = h * 3600 + m * 60 + s;
+    store.set('pick', pick);
+    showPick();
+  }
+
+  // Basılı tutunca hızlanarak tekrar eden +/− düğmeleri
+  var holdTimer = null;
+  function stopHold() { clearTimeout(holdTimer); holdTimer = null; }
+  function startHold(btn) {
+    var unit = btn.parentNode.getAttribute('data-unit'), d = +btn.getAttribute('data-d');
+    var delay = 420, count = 0;
+    bump(unit, d);
+    (function again() {
+      holdTimer = setTimeout(function () {
+        count++;
+        bump(unit, d * (unit === 's' && count > 10 ? 5 : 1));
+        delay = Math.max(60, delay * 0.8);
+        again();
+      }, delay);
+    })();
+  }
+  var steps = document.querySelectorAll('.step');
+  for (var i = 0; i < steps.length; i++) {
+    (function (btn) {
+      btn.addEventListener('touchstart', function (e) { e.preventDefault(); startHold(btn); }, false);
+      btn.addEventListener('touchend', stopHold, false);
+      btn.addEventListener('touchcancel', stopHold, false);
+      btn.addEventListener('mousedown', function () { startHold(btn); }, false);
+      btn.addEventListener('mouseup', stopHold, false);
+      btn.addEventListener('mouseleave', stopHold, false);
+    })(steps[i]);
+  }
+
+  $('presets').addEventListener('click', function (e) {
+    var b = e.target.closest('.preset');
+    if (!b) return;
+    pick = +b.getAttribute('data-sec');
+    store.set('pick', pick);
+    showPick();
+  });
+  $('soundOn').addEventListener('click', function () { sound = true; store.set('sound', true); unlockAudio(); showPick(); });
+  $('soundOff').addEventListener('click', function () { sound = false; store.set('sound', false); showPick(); });
+
+  $('start').addEventListener('click', function () {
+    if (pick <= 0) return;
+    unlockAudio();
+    run = { total: pick, endAt: Date.now() + pick * 1000, left: 0, paused: false };
+    store.set('run', run);
+    enterRun();
+  });
+
+  // ---------- Sayaç ekranı ----------
+  var loop = null, lastShown = null, lastLen = 0, alarmTimer = null, alarmUntil = 0, quiet = false;
+  var hideTimer = null;
+
+  function remainingMs() {
+    if (!run) return 0;
+    return run.paused ? run.left : run.endAt - Date.now();
+  }
+
+  // Rakamları ekrana sığacak en büyük boyuta getir
+  function fit() {
+    var d = $('digits');
+    d.style.fontSize = '100px';
+    var w = d.offsetWidth || 1, h = d.offsetHeight || 1;
+    var W = window.innerWidth * 0.94, H = window.innerHeight * 0.62;
+    d.style.fontSize = Math.floor(100 * Math.min(W / w, H / h)) + 'px';
+  }
+
+  function showControls() {
+    $('controls').classList.remove('faded');
+    $('hint').classList.add('hidden');
+    clearTimeout(hideTimer);
+    // Çalışırken birkaç saniye sonra düğmeleri gizle; duraklatılmış ya da bitmişse açık kalsın
+    if (run && !run.paused && remainingMs() > 0) {
+      hideTimer = setTimeout(function () { $('controls').classList.add('faded'); }, 4000);
+    }
+  }
+
+  function render() {
+    var ms = remainingMs();
+    var done = ms <= 0;
+    var sec = done ? Math.floor(-ms / 1000) : Math.ceil(ms / 1000);
+    var text = done ? '+' + fmt(sec, false) : fmt(sec, run.total >= 3600);
+    var d = $('digits');
+
+    if (done && sec === 0) text = '00:00';
+    if (text !== lastShown) {
+      d.textContent = text;
+      // Son 3 saniyede tık sesi
+      if (!done && !run.paused && lastShown !== null && sec <= 3 && sec >= 1) tick();
+      lastShown = text;
+      if (text.length !== lastLen) { lastLen = text.length; fit(); }
+    }
+
+    d.className = 'num' + (done ? '' : sec <= 10 ? ' danger' : sec <= 60 && run.total > 60 ? ' warn' : '');
+    var frac = done ? 0 : Math.max(0, Math.min(1, ms / (run.total * 1000)));
+    var bar = $('bar');
+    bar.style.webkitTransform = 'scaleX(' + frac + ')';
+    bar.style.transform = 'scaleX(' + frac + ')';
+
+    var st = $('status');
+    if (done) {
+      st.textContent = 'SÜRE DOLDU';
+      st.className = '';
+      if (!$('run').classList.contains('done')) finish();
+    } else if (run.paused) {
+      st.textContent = 'DURAKLATILDI';
+      st.className = 'blink';
+    } else {
+      st.textContent = '';
+      st.className = '';
+    }
+  }
+
+  function finish() {
+    var r = $('run');
+    r.classList.add('done');
+    if (quiet) r.classList.add('quiet');
+    $('pause').textContent = 'Tekrar';
+    $('plus').textContent = '+1 dk';
+    $('stop').textContent = 'Yeni süre';
+    showControls();
+    // Alarm: 60 saniye boyunca ya da ekrana dokunulana kadar
+    if (!quiet) {
+      alarmUntil = Date.now() + 60000;
+      alarmBurst();
+      clearInterval(alarmTimer);
+      alarmTimer = setInterval(function () {
+        if (Date.now() > alarmUntil) { silence(); return; }
+        alarmBurst();
+      }, 1500);
+    }
+  }
+
+  function silence() {
+    clearInterval(alarmTimer); alarmTimer = null;
+    quiet = true;
+    $('run').classList.add('quiet');
+  }
+
+  function enterRun(keepQuiet) {
+    $('setup').classList.add('hidden');
+    $('run').classList.remove('hidden', 'done', 'quiet');
+    quiet = !!keepQuiet;
+    lastShown = null; lastLen = 0;
+    $('pause').textContent = run.paused ? 'Devam' : 'Duraklat';
+    $('stop').textContent = 'Bitir';
+    $('hint').classList.remove('hidden');
+    $('controls').classList.add('faded');
+    clearInterval(loop);
+    loop = setInterval(render, 200);
+    render();
+    fit();
+    if (run.paused) showControls();
+  }
+
+  function leaveRun() {
+    clearInterval(loop); loop = null;
+    silence();
+    run = null;
+    store.set('run', null);
+    $('run').classList.add('hidden');
+    $('run').classList.remove('done', 'quiet');
+    $('setup').classList.remove('hidden');
+    showPick();
+  }
+
+  // Ekrana dokununca: alarm susar, düğmeler görünür
+  $('run').addEventListener('click', function (e) {
+    unlockAudio();
+    if ($('run').classList.contains('done') && alarmTimer) silence();
+    if (!e.target.closest('.ctrl')) showControls();
+  });
+
+  $('pause').addEventListener('click', function () {
+    if ($('run').classList.contains('done')) { // "Tekrar": aynı süreyle yeniden başlat
+      run = { total: run.total, endAt: Date.now() + run.total * 1000, left: 0, paused: false };
+      store.set('run', run);
+      enterRun();
+      return;
+    }
+    if (run.paused) {
+      run.endAt = Date.now() + run.left; run.paused = false;
+      this.textContent = 'Duraklat';
+    } else {
+      run.left = run.endAt - Date.now(); run.paused = true;
+      this.textContent = 'Devam';
+    }
+    store.set('run', run);
+    render();
+    showControls();
+  });
+
+  $('plus').addEventListener('click', function () {
+    if ($('run').classList.contains('done')) {
+      run = { total: 60, endAt: Date.now() + 60000, left: 0, paused: false };
+      store.set('run', run);
+      enterRun();
+      return;
+    }
+    if (run.paused) run.left += 60000; else run.endAt += 60000;
+    run.total += 60;
+    store.set('run', run);
+    render();
+    showControls();
+  });
+
+  $('stop').addEventListener('click', function () {
+    if ($('run').classList.contains('done') || confirm('Sayaç durdurulsun mu?')) leaveRun();
+  });
+
+  window.addEventListener('resize', function () { if (!$('run').classList.contains('hidden')) fit(); });
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+  // Ekran kilitlenip açıldığında sesi yeniden etkinleştir
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && actx && actx.state === 'suspended' && actx.resume) actx.resume();
+  });
+
+  // ---------- Başlangıç: yarım kalan sayaç varsa devam et ----------
+  showPick();
+  if (run && run.total) {
+    // Bir dakikadan uzun süre önce bitmiş bir sayaç için alarm çalma
+    enterRun(!run.paused && Date.now() - run.endAt > 60000);
+  }
+})();
+</script>
+</body>
+</html>
