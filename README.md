@@ -9,7 +9,7 @@ Eski iPad'ler (iOS 12 / Safari 12) için tam ekran geri sayım. Tek bir HTML dos
 1. iPad'de Safari ile adresi açın, ardından Paylaş > **Ana Ekrana Ekle**'ye basın.
 2. Süreyi ayarlayın: saat, dakika ya da saniyeye dokunup sayı klavyesiyle yazın veya +/− düğmelerini kullanın.
 3. İsterseniz görünümü ve sesi değiştirin:
-   - **Alarm sesi:** Bip, Zil, Dijital, Siren, Gong, Melodi ya da Sessiz. Dokununca sesi dinletir.
+   - **Alarm sesi:** Bip, Zil, Dijital, Siren, Gong, Melodi ya da Sessiz. Dokununca sesi dinletir. Yanındaki **SES** ayarı (− / +) alarmın seviyesini 5 kademede ayarlar.
    - **Yazı tipi:** İnce, Normal, Kalın, Avenir, Futura, Klasik, Daktilo, Kalem, Dijital.
    - **Renk** ve **Arka plan:** rakam rengi ve sayaç ekranının zemini.
 4. **BAŞLAT**'a basın.

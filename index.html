@@ -105,6 +105,17 @@
   }
   .snd.on { border-color: var(--accent); }
   .snd .play { font-size: 11px; margin-right: 6px; color: var(--muted); }
+  .vol { display: inline-block; vertical-align: middle; margin: 4px 0 4px 14px; white-space: nowrap; }
+  .vol .lbl { font-size: 13px; color: var(--muted); margin-right: 6px; vertical-align: middle; }
+  .vol button {
+    width: 44px; height: 40px; border-radius: 12px; background: var(--panel); font-size: 24px; line-height: 40px;
+    padding: 0; vertical-align: middle;
+  }
+  .vol button:active { background: var(--panel2); }
+  .vol button[disabled] { opacity: .3; }
+  .bars { display: inline-block; vertical-align: middle; margin: 0 8px; height: 26px; }
+  .bars i { display: inline-block; width: 7px; margin: 0 2px; border-radius: 2px; background: var(--panel2); vertical-align: bottom; }
+  .bars i.on { background: var(--accent); }
   .big {
     margin-top: 20px; padding: 16px 70px; border-radius: 40px; font-size: 26px; font-weight: 700;
     background: var(--accent); color: #111;
@@ -236,6 +247,9 @@
   var run = store.get('run', null);
   // Eski sürümdeki "Ses: Kapalı" ayarı "Sessiz" olarak taşınır
   var alarmId = store.get('alarm', store.get('sound', true) === false ? 'sessiz' : 'bip');
+  // Ses seviyesi 1–5. Üst sınırı iPad'in kendi ses düğmeleri belirler; bu ayar onun içinde ayarlar.
+  var VOLS = [0.12, 0.3, 0.55, 1.0, 1.7];
+  var volLevel = Math.min(5, Math.max(1, store.get('vol', 4)));
 
   // ---------- Yazı tipleri ----------
   // iPad'de (iOS 12) hazır bulunan fontlar; sondakiler bilgisayarda deneme için yedek.
@@ -421,11 +435,21 @@
 
   // ---------- Ses (Web Audio; iOS'ta ilk dokunuşta açılmalı) ----------
   var AC = window.AudioContext || window.webkitAudioContext;
-  var actx = null;
+  var actx = null, master = null;
+  function applyVolume() { if (master) master.gain.value = VOLS[volLevel - 1]; }
   function unlockAudio() {
     if (!AC) return;
     try {
-      if (!actx) actx = new AC();
+      if (!actx) {
+        actx = new AC();
+        // Tüm sesler: ses seviyesi -> sınırlayıcı (en yüksek seviyede cızırtı olmasın) -> hoparlör
+        master = actx.createGain();
+        var lim = actx.createDynamicsCompressor();
+        lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20;
+        lim.attack.value = 0.002; lim.release.value = 0.1;
+        master.connect(lim); lim.connect(actx.destination);
+        applyVolume();
+      }
       if (actx.state === 'suspended' && actx.resume) actx.resume();
       var b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource();
       s.buffer = b; s.connect(actx.destination); s.start(0);
@@ -440,7 +464,7 @@
     g.gain.setValueAtTime(0.0001, start);
     g.gain.exponentialRampToValueAtTime(vol, start + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    o.connect(g); g.connect(actx.destination);
+    o.connect(g); g.connect(master || actx.destination);
     o.start(start); o.stop(start + dur + 0.05);
   }
 
@@ -471,7 +495,7 @@
       g.gain.exponentialRampToValueAtTime(0.7, t + 0.05);
       g.gain.setValueAtTime(0.7, t + 1.2);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
-      o.connect(g); g.connect(actx.destination);
+      o.connect(g); g.connect(master || actx.destination);
       o.start(t); o.stop(t + 1.4);
     } },
     { id: 'gong', name: 'Gong', play: function (t) {
@@ -511,6 +535,35 @@
       });
       box.appendChild(b);
     });
+
+    // Ses seviyesi: − ▮▮▮▮▯ +
+    var vol = document.createElement('div');
+    vol.className = 'vol';
+    vol.innerHTML = '<span class="lbl">SES</span><button aria-label="Sesi azalt">&minus;</button>' +
+      '<span class="bars"><i></i><i></i><i></i><i></i><i></i></span><button aria-label="Sesi artır">+</button>';
+    var btns = vol.querySelectorAll('button'), bars = vol.querySelectorAll('.bars i');
+    function showVol() {
+      for (var i = 0; i < bars.length; i++) {
+        bars[i].style.height = (8 + i * 4.5) + 'px';
+        bars[i].className = i < volLevel ? 'on' : '';
+      }
+      btns[0].disabled = volLevel <= 1;
+      btns[1].disabled = volLevel >= 5;
+    }
+    function setVol(d) {
+      volLevel = Math.min(5, Math.max(1, volLevel + d));
+      store.set('vol', volLevel);
+      showVol();
+      unlockAudio();
+      applyVolume();
+      // Sessiz seçiliyse seviyeyi duyabilmek için Bip ile dinlet
+      if (alarmId === 'sessiz') { if (actx) SOUNDS[0].play(actx.currentTime + 0.02); }
+      else alarmBurst();
+    }
+    btns[0].addEventListener('click', function () { setVol(-1); });
+    btns[1].addEventListener('click', function () { setVol(1); });
+    showVol();
+    box.appendChild(vol);
   }
 
   // ---------- Biçim ----------
