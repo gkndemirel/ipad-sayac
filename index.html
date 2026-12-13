@@ -24,6 +24,7 @@
     --warn: #ffcc33;
     --danger: #ff3b30;
     --ok: #34c759;
+    --digit: #f5f5f5; /* kullanıcının seçtiği rakam rengi (JS ile değişir) */
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
@@ -61,7 +62,14 @@
     border-radius: 12px; background: var(--panel); border: 2px solid transparent;
   }
   .font.on { border-color: var(--accent); }
-  .font .smp { font-size: 24px; line-height: 1; height: 26px; white-space: nowrap; }
+  .font .smp { font-size: 24px; line-height: 1; height: 26px; white-space: nowrap; color: var(--digit); }
+  .colors { margin-top: 12px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .colors .lbl { font-size: 14px; color: var(--muted); letter-spacing: .5px; margin-right: 8px; }
+  .swatch {
+    width: 38px; height: 38px; margin: 0 5px; border-radius: 50%; padding: 0;
+    border: 3px solid var(--bg); box-shadow: 0 0 0 2px transparent;
+  }
+  .swatch.on { box-shadow: 0 0 0 2px var(--text); }
   .font .nm { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .title { font-size: 22px; font-weight: 600; color: var(--muted); margin-bottom: 18px; letter-spacing: .5px; }
   .picker { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
@@ -92,7 +100,7 @@
 
   /* ---------- Sayaç ekranı ---------- */
   #run { padding: 0; -webkit-justify-content: center; justify-content: center; }
-  #digits { line-height: 1; white-space: nowrap; }
+  #digits { line-height: 1; white-space: nowrap; color: var(--digit); }
   #digits.warn { color: var(--warn); }
   #digits.danger { color: var(--danger); }
   /* Her karakter sabit genişlikte: rakam değiştikçe yazı kaymaz */
@@ -107,7 +115,7 @@
   @keyframes blink { to { visibility: hidden; } }
 
   .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: #111; }
-  .bar i { display: block; height: 100%; width: 100%; background: var(--accent); -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+  .bar i { display: block; height: 100%; width: 100%; background: var(--digit); -webkit-transform-origin: 0 0; transform-origin: 0 0; }
 
   .controls {
     position: absolute; left: 0; right: 0; bottom: 26px; text-align: center;
@@ -176,6 +184,7 @@
 
   <div class="fontsTitle">YAZI TİPİ</div>
   <div class="fonts" id="fonts"></div>
+  <div class="colors" id="colors"><span class="lbl">RENK</span></div>
 
   <button class="big" id="start">BAŞLAT</button>
 
@@ -306,6 +315,43 @@
     el.style.fontFamily = f.seg ? '' : f.family;
     el.style.fontWeight = f.seg ? '' : f.weight;
     el.innerHTML = html; // yalnızca rakam ve ":" içerir
+  }
+
+  // ---------- Rakam rengi ----------
+  // Kırmızı ve sarı bilerek yok: son 1 dakika sarı, son 10 saniye kırmızı uyarı renkleri.
+  var COLORS = [
+    { id: 'beyaz',  name: 'Beyaz',      val: '#f5f5f5' },
+    { id: 'turuncu', name: 'Turuncu',   val: '#ff9f1c' },
+    { id: 'yesil',  name: 'Yeşil',      val: '#34d058' },
+    { id: 'turkuaz', name: 'Turkuaz',   val: '#2ee6d6' },
+    { id: 'mavi',   name: 'Mavi',       val: '#4da3ff' },
+    { id: 'mor',    name: 'Mor',        val: '#a78bfa' },
+    { id: 'pembe',  name: 'Pembe',      val: '#ff6fb5' }
+  ];
+  var colorId = store.get('color', 'beyaz');
+  function applyColor() {
+    var c = COLORS[0];
+    for (var i = 0; i < COLORS.length; i++) if (COLORS[i].id === colorId) c = COLORS[i];
+    document.documentElement.style.setProperty('--digit', c.val);
+  }
+  function buildColorButtons() {
+    var box = $('colors');
+    COLORS.forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'swatch' + (c.id === colorId ? ' on' : '');
+      b.style.background = c.val;
+      b.setAttribute('aria-label', c.name);
+      b.addEventListener('click', function () {
+        colorId = c.id;
+        store.set('color', colorId);
+        applyColor();
+        var all = box.querySelectorAll('.swatch');
+        for (var i = 0; i < all.length; i++) all[i].className = 'swatch';
+        b.className = 'swatch on';
+      });
+      box.appendChild(b);
+    });
+    applyColor();
   }
 
   function buildFontButtons() {
@@ -608,6 +654,7 @@
   // ---------- Başlangıç: yarım kalan sayaç varsa devam et ----------
   showPick();
   buildFontButtons();
+  buildColorButtons();
   if (run && run.total) {
     // Bir dakikadan uzun süre önce bitmiş bir sayaç için alarm çalma
     enterRun(!run.paused && Date.now() - run.endAt > 60000);
