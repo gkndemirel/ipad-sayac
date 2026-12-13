@@ -770,6 +770,7 @@
     $('run').classList.remove('done', 'quiet');
     $('setup').classList.remove('hidden');
     showPick();
+    setTimeout(checkUpdate, 500); // sayaç bitti; bekleyen güncelleme varsa şimdi alınabilir
   }
 
   // Ekrana dokununca: alarm susar, düğmeler görünür
@@ -820,13 +821,46 @@
   window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
   // Ekran kilitlenip açıldığında sesi yeniden etkinleştir
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && actx && actx.state === 'suspended' && actx.resume) actx.resume();
+    if (document.hidden) return;
+    if (actx && actx.state === 'suspended' && actx.resume) actx.resume();
+    checkUpdate(); // ana ekrandan geri dönüldü: yeni sürüm var mı?
   });
 
   // ---------- İnternetsiz çalışma ----------
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
+
+  // ---------- Kendi kendini güncelleme ----------
+  // Ana ekran uygulaması iPad'de arka planda bekletildiği için kendiliğinden yenilenmez.
+  // version.json'daki numara bundan farklıysa ve çalışan bir sayaç yoksa sayfa yenilenir.
+  // DİKKAT: Her güncellemede bu numara ile version.json birlikte artırılmalı.
+  var APP_VERSION = 8;
+  function checkUpdate() {
+    if (run || !window.fetch) return; // çalışan, duraklatılmış ya da yeni bitmiş sayaç asla bölünmez
+    fetch('version.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.v || d.v === APP_VERSION || run) return;
+        // Aynı sürüm için 15 dakikada en fazla bir deneme: sayfa yine eski gelirse döngüye girmesin
+        var tried = store.get('tried', null);
+        if (tried && tried.v === d.v && Date.now() - tried.at < 15 * 60000) return;
+        store.set('tried', { v: d.v, at: Date.now() });
+        var reload = function () { if (!run) location.reload(); };
+        var sw = navigator.serviceWorker;
+        if (sw && sw.getRegistration) {
+          sw.getRegistration()
+            .then(function (reg) { return reg ? reg.update() : null; })
+            .catch(function () {})
+            .then(reload);
+        } else {
+          reload();
+        }
+      })
+      .catch(function () {}); // internet yoksa sessizce geç
+  }
+  setTimeout(checkUpdate, 1500);
+  setInterval(function () { if (!document.hidden) checkUpdate(); }, 30 * 60000);
 
   // ---------- Başlangıç: yarım kalan sayaç varsa devam et ----------
   showPick();

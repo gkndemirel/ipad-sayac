@@ -1,6 +1,6 @@
 // İnternet yokken de açılabilmesi için uygulama dosyalarını cihazda saklar.
 // Önce ağdan dener (güncellemeler gelsin), ağ yoksa saklanan kopyayı verir.
-var CACHE = 'sayac-v7';
+var CACHE = 'sayac-v8';
 var FILES = ['./', './index.html', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
@@ -24,8 +24,20 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  var url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  // Sürüm dosyası hiç saklanmaz, her zaman ağdan gelir
+  if (/version\.json$/.test(url.pathname)) return;
+
+  // Sayfanın kendisi: GitHub tarayıcıya 10 dakika saklama izni veriyor. Güncellemeler
+  // hemen gelsin diye o önbellek atlanır (adrese benzersiz bir ek konur).
+  var isPage = e.request.mode === 'navigate' || /(\/|\.html)$/.test(url.pathname);
+  var network = isPage
+    ? fetch(url.origin + url.pathname + '?_=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+    : fetch(e.request);
+
   e.respondWith(
-    fetch(e.request)
+    network
       .then(function (res) {
         if (res && res.ok) {
           var copy = res.clone();
