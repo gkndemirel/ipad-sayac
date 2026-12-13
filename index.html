@@ -81,28 +81,36 @@
   .title { font-size: 22px; font-weight: 600; color: var(--muted); margin-bottom: 18px; letter-spacing: .5px; }
   .picker { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
   .unit { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; }
-  .unit .val { font-size: 96px; font-weight: 300; line-height: 1.05; min-width: 1.25em; text-align: center; }
+  /* Rakamlar dokununca sayı klavyesiyle yazılabilen kutular */
+  .unit .val {
+    font: 300 96px/1.05 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    width: 1.3em; text-align: center; color: var(--text); background: transparent;
+    border: 0; border-radius: 14px; padding: 0; margin: 0; outline: none; -webkit-appearance: none;
+    -webkit-user-select: text; user-select: text; /* iOS'ta yazabilmek için şart */
+    caret-color: var(--accent);
+  }
+  .unit .val:focus { background: var(--panel); }
   .unit .lbl { font-size: 14px; color: var(--muted); margin-top: 2px; }
   .sep { font-size: 90px; font-weight: 200; color: var(--muted); margin: 0 6px 34px; }
   .step {
     width: 92px; height: 56px; border-radius: 14px; background: var(--panel); font-size: 34px; line-height: 56px;
     margin: 8px 0;
   }
-  .step:active, .preset:active, .big:active, .ctrl:active { background: var(--panel2); }
-  .presets { margin-top: 18px; max-width: 760px; text-align: center; }
-  .preset {
-    display: inline-block; margin: 5px; padding: 12px 18px; min-width: 84px; border-radius: 26px;
-    background: var(--panel); font-size: 18px;
+  .step:active, .snd:active, .big:active, .ctrl:active { background: var(--panel2); }
+  .pickHint { font-size: 13px; color: #6d6d75; margin-top: 10px; }
+  .sounds { margin-top: 6px; max-width: 900px; text-align: center; }
+  .snd {
+    display: inline-block; margin: 4px; padding: 10px 16px; min-width: 76px; border-radius: 22px;
+    background: var(--panel); font-size: 16px; border: 2px solid transparent;
   }
+  .snd.on { border-color: var(--accent); }
+  .snd .play { font-size: 11px; margin-right: 6px; color: var(--muted); }
   .big {
     margin-top: 20px; padding: 16px 70px; border-radius: 40px; font-size: 26px; font-weight: 700;
     background: var(--accent); color: #111;
   }
   .big:active { background: #e08a10; }
   .big[disabled] { opacity: .35; }
-  .opts { margin-top: 22px; color: var(--muted); font-size: 15px; }
-  .opts button { padding: 8px 14px; border-radius: 18px; background: var(--panel); margin: 0 4px; }
-  .opts button.on { background: var(--panel2); color: var(--text); }
   .tip { margin-top: 18px; font-size: 13px; color: #6d6d75; max-width: 560px; text-align: center; line-height: 1.5; }
 
   /* ---------- Sayaç ekranı ---------- */
@@ -155,39 +163,30 @@
   <div class="picker">
     <div class="unit" data-unit="h">
       <button class="step" data-d="1">+</button>
-      <div class="val num" id="vh">0</div>
+      <input class="val num" id="vh" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Saat">
       <div class="lbl">saat</div>
       <button class="step" data-d="-1">&minus;</button>
     </div>
     <div class="sep">:</div>
     <div class="unit" data-unit="m">
       <button class="step" data-d="1">+</button>
-      <div class="val num" id="vm">05</div>
+      <input class="val num" id="vm" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Dakika">
       <div class="lbl">dakika</div>
       <button class="step" data-d="-1">&minus;</button>
     </div>
     <div class="sep">:</div>
     <div class="unit" data-unit="s">
       <button class="step" data-d="1">+</button>
-      <div class="val num" id="vs">00</div>
+      <input class="val num" id="vs" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Saniye">
       <div class="lbl">saniye</div>
       <button class="step" data-d="-1">&minus;</button>
     </div>
   </div>
 
-  <div class="presets" id="presets">
-    <button class="preset" data-sec="30">30 sn</button>
-    <button class="preset" data-sec="60">1 dk</button>
-    <button class="preset" data-sec="120">2 dk</button>
-    <button class="preset" data-sec="180">3 dk</button>
-    <button class="preset" data-sec="300">5 dk</button>
-    <button class="preset" data-sec="600">10 dk</button>
-    <button class="preset" data-sec="900">15 dk</button>
-    <button class="preset" data-sec="1200">20 dk</button>
-    <button class="preset" data-sec="1800">30 dk</button>
-    <button class="preset" data-sec="2700">45 dk</button>
-    <button class="preset" data-sec="3600">1 saat</button>
-  </div>
+  <div class="pickHint">Rakama dokunup yazabilir ya da +/− ile ayarlayabilirsiniz</div>
+
+  <div class="fontsTitle">ALARM SESİ <span style="letter-spacing:0">(dokununca dinletir)</span></div>
+  <div class="sounds" id="sounds"></div>
 
   <div class="fontsTitle">YAZI TİPİ</div>
   <div class="fonts" id="fonts"></div>
@@ -198,10 +197,6 @@
 
   <button class="big" id="start">BAŞLAT</button>
 
-  <div class="opts">
-    Ses:
-    <button id="soundOn">Açık</button><button id="soundOff">Kapalı</button>
-  </div>
   <div class="tip">
     Ekranın kapanmaması için: Ayarlar &rsaquo; Ekran ve Parlaklık &rsaquo; Otomatik Kilit &rsaquo; <b>Hiçbir Zaman</b>.
     Ses gelmezse iPad'in yan düğmesinin sessize alınmadığını kontrol edin.
@@ -239,7 +234,8 @@
   // run: { total, endAt (ms, çalışırken), left (ms, duraklatılmışken), paused }
   var pick = store.get('pick', 300);
   var run = store.get('run', null);
-  var sound = store.get('sound', true);
+  // Eski sürümdeki "Ses: Kapalı" ayarı "Sessiz" olarak taşınır
+  var alarmId = store.get('alarm', store.get('sound', true) === false ? 'sessiz' : 'bip');
 
   // ---------- Yazı tipleri ----------
   // iPad'de (iOS 12) hazır bulunan fontlar; sondakiler bilgisayarda deneme için yedek.
@@ -435,22 +431,86 @@
       s.buffer = b; s.connect(actx.destination); s.start(0);
     } catch (e) {}
   }
-  function tone(freq, start, dur, vol) {
-    if (!actx || !sound) return;
+  // Tek bir nota: hızlı yükselir, "dur" saniyede söner
+  function tone(freq, start, dur, vol, type) {
+    if (!actx) return;
     var o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'sine';
+    o.type = type || 'sine';
     o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     o.connect(g); g.connect(actx.destination);
     o.start(start); o.stop(start + dur + 0.05);
   }
-  function tick() { if (actx) tone(1000, actx.currentTime, 0.12, 0.35); }
+
+  // Alarm sesleri: hepsi ses dosyası olmadan, tarayıcıda üretilir. Her biri en fazla ~1,4 sn sürer
+  // ve süre dolunca 1,5 saniyede bir tekrar çalınır.
+  var SOUNDS = [
+    { id: 'bip', name: 'Bip', play: function (t) {
+      tone(880, t, 0.18, 0.8); tone(880, t + 0.25, 0.18, 0.8); tone(1175, t + 0.5, 0.3, 0.8);
+    } },
+    { id: 'zil', name: 'Zil', play: function (t) {
+      [0, 0.6].forEach(function (d) {
+        tone(1318, t + d, 1.0, 0.55); tone(1318 * 2.76, t + d, 0.5, 0.18); tone(1318 * 5.4, t + d, 0.25, 0.08);
+      });
+    } },
+    { id: 'dijital', name: 'Dijital', play: function (t) {
+      for (var i = 0; i < 8; i++) {
+        if (i === 4) continue; // dört bip, kısa ara, dört bip
+        tone(2093, t + i * 0.13, 0.07, 0.28, 'square');
+      }
+    } },
+    { id: 'siren', name: 'Siren', play: function (t) {
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(650, t);
+      o.frequency.linearRampToValueAtTime(1300, t + 0.65);
+      o.frequency.linearRampToValueAtTime(650, t + 1.3);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.7, t + 0.05);
+      g.gain.setValueAtTime(0.7, t + 1.2);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + 1.4);
+    } },
+    { id: 'gong', name: 'Gong', play: function (t) {
+      tone(196, t, 1.4, 0.8, 'triangle'); tone(294, t, 1.1, 0.35); tone(523, t, 0.7, 0.2); tone(780, t, 0.4, 0.1);
+    } },
+    { id: 'melodi', name: 'Melodi', play: function (t) {
+      [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, t + i * 0.17, i === 3 ? 0.5 : 0.22, 0.6); });
+    } },
+    { id: 'sessiz', name: 'Sessiz', play: function () {} }
+  ];
+  function currentSound() {
+    for (var i = 0; i < SOUNDS.length; i++) if (SOUNDS[i].id === alarmId) return SOUNDS[i];
+    return SOUNDS[0];
+  }
   function alarmBurst() {
     if (!actx) return;
-    var t = actx.currentTime;
-    tone(880, t, 0.18, 0.8); tone(880, t + 0.25, 0.18, 0.8); tone(1175, t + 0.5, 0.3, 0.8);
+    try { currentSound().play(actx.currentTime + 0.02); } catch (e) {}
+  }
+  // Son 3 saniyedeki tık sesi; sessiz seçiliyse çalmaz
+  function tick() { if (actx && alarmId !== 'sessiz') tone(1000, actx.currentTime, 0.12, 0.35); }
+
+  function buildSoundButtons() {
+    var box = $('sounds');
+    SOUNDS.forEach(function (s) {
+      var b = document.createElement('button');
+      b.className = 'snd' + (s.id === alarmId ? ' on' : '');
+      b.innerHTML = (s.id === 'sessiz' ? '' : '<span class="play">&#9654;</span>');
+      b.appendChild(document.createTextNode(s.name));
+      b.addEventListener('click', function () {
+        alarmId = s.id;
+        store.set('alarm', alarmId);
+        var all = box.querySelectorAll('.snd');
+        for (var i = 0; i < all.length; i++) all[i].className = 'snd';
+        b.className = 'snd on';
+        unlockAudio();
+        alarmBurst(); // ön dinleme
+      });
+      box.appendChild(b);
+    });
   }
 
   // ---------- Biçim ----------
@@ -463,12 +523,40 @@
   // ---------- Süre seçme ekranı ----------
   function showPick() {
     var h = Math.floor(pick / 3600), m = Math.floor(pick % 3600 / 60), s = pick % 60;
-    $('vh').textContent = h; $('vm').textContent = pad(m); $('vs').textContent = pad(s);
+    $('vh').value = h; $('vm').value = pad(m); $('vs').value = pad(s);
     $('start').disabled = pick <= 0;
-    $('soundOn').className = sound ? 'on' : '';
-    $('soundOff').className = sound ? '' : 'on';
   }
+
+  // Elle yazılan değerleri sınırlar içinde (saat 0–23, dakika/saniye 0–59) süreye çevirir
+  function commitInputs() {
+    function read(id, max) {
+      var v = parseInt(($(id).value || '').replace(/\D/g, ''), 10);
+      return isNaN(v) ? 0 : Math.min(max, Math.max(0, v));
+    }
+    pick = read('vh', 23) * 3600 + read('vm', 59) * 60 + read('vs', 59);
+    store.set('pick', pick);
+    showPick();
+  }
+  ['vh', 'vm', 'vs'].forEach(function (id) {
+    var el = $(id);
+    el.addEventListener('focus', function () {
+      // Dokununca içerik seçilir, yazılan sayı eskisinin yerine geçer
+      setTimeout(function () { try { el.setSelectionRange(0, 9); } catch (e) {} }, 0);
+    });
+    el.addEventListener('input', function () {
+      var clean = el.value.replace(/\D/g, '').slice(0, 2);
+      if (clean !== el.value) el.value = clean;
+      // İki rakam yazılınca bir sonraki kutuya geç
+      if (clean.length === 2 && id !== 'vs') $(id === 'vh' ? 'vm' : 'vs').focus();
+    });
+    el.addEventListener('blur', commitInputs);
+    el.addEventListener('keydown', function (e) { if (e.keyCode === 13) el.blur(); });
+  });
+
   function bump(unit, d) {
+    if (document.activeElement && document.activeElement.classList.contains('val')) {
+      document.activeElement.blur(); // önce yazılanı kaydet
+    }
     var h = Math.floor(pick / 3600), m = Math.floor(pick % 3600 / 60), s = pick % 60;
     if (unit === 'h') h = (h + d + 24) % 24;
     if (unit === 'm') m = (m + d + 60) % 60;
@@ -506,17 +594,8 @@
     })(steps[i]);
   }
 
-  $('presets').addEventListener('click', function (e) {
-    var b = e.target.closest('.preset');
-    if (!b) return;
-    pick = +b.getAttribute('data-sec');
-    store.set('pick', pick);
-    showPick();
-  });
-  $('soundOn').addEventListener('click', function () { sound = true; store.set('sound', true); unlockAudio(); showPick(); });
-  $('soundOff').addEventListener('click', function () { sound = false; store.set('sound', false); showPick(); });
-
   $('start').addEventListener('click', function () {
+    commitInputs();
     if (pick <= 0) return;
     unlockAudio();
     run = { total: pick, endAt: Date.now() + pick * 1000, left: 0, paused: false };
@@ -700,6 +779,7 @@
   showPick();
   buildFontButtons();
   buildColorButtons();
+  buildSoundButtons();
   if (run && run.total) {
     // Bir dakikadan uzun süre önce bitmiş bir sayaç için alarm çalma
     enterRun(!run.paused && Date.now() - run.endAt > 60000);

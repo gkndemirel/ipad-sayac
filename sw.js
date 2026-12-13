@@ -1,6 +1,6 @@
 // İnternet yokken de açılabilmesi için uygulama dosyalarını cihazda saklar.
 // Önce ağdan dener (güncellemeler gelsin), ağ yoksa saklanan kopyayı verir.
-var CACHE = 'sayac-v5';
+var CACHE = 'sayac-v6';
 var FILES = ['./', './index.html', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
