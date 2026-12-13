@@ -47,11 +47,26 @@
   }
 
   /* ---------- Süre seçme ekranı ---------- */
-  #setup { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* İçerik ekrana sığmazsa üstü kesilmeden kaydırılabilsin diye ortalama iç kutuda yapılır */
+  #setup { overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-justify-content: flex-start; justify-content: flex-start; }
+  #setup .inner {
+    margin: auto 0;
+    display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+    -webkit-align-items: center; align-items: center; -webkit-flex-shrink: 0; flex-shrink: 0;
+  }
+  .fontsTitle { margin-top: 18px; font-size: 14px; color: var(--muted); letter-spacing: .5px; }
+  .fonts { margin-top: 6px; max-width: 900px; text-align: center; }
+  .font {
+    display: inline-block; vertical-align: top; margin: 4px; padding: 7px 8px 5px; min-width: 78px;
+    border-radius: 12px; background: var(--panel); border: 2px solid transparent;
+  }
+  .font.on { border-color: var(--accent); }
+  .font .smp { font-size: 24px; line-height: 1; height: 26px; white-space: nowrap; }
+  .font .nm { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .title { font-size: 22px; font-weight: 600; color: var(--muted); margin-bottom: 18px; letter-spacing: .5px; }
   .picker { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
   .unit { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; }
-  .unit .val { font-size: 110px; font-weight: 300; line-height: 1.05; min-width: 1.25em; text-align: center; }
+  .unit .val { font-size: 96px; font-weight: 300; line-height: 1.05; min-width: 1.25em; text-align: center; }
   .unit .lbl { font-size: 14px; color: var(--muted); margin-top: 2px; }
   .sep { font-size: 90px; font-weight: 200; color: var(--muted); margin: 0 6px 34px; }
   .step {
@@ -59,13 +74,13 @@
     margin: 8px 0;
   }
   .step:active, .preset:active, .big:active, .ctrl:active { background: var(--panel2); }
-  .presets { margin-top: 26px; max-width: 760px; text-align: center; }
+  .presets { margin-top: 18px; max-width: 760px; text-align: center; }
   .preset {
     display: inline-block; margin: 5px; padding: 12px 18px; min-width: 84px; border-radius: 26px;
     background: var(--panel); font-size: 18px;
   }
   .big {
-    margin-top: 28px; padding: 18px 70px; border-radius: 40px; font-size: 26px; font-weight: 700;
+    margin-top: 20px; padding: 16px 70px; border-radius: 40px; font-size: 26px; font-weight: 700;
     background: var(--accent); color: #111;
   }
   .big:active { background: #e08a10; }
@@ -77,9 +92,13 @@
 
   /* ---------- Sayaç ekranı ---------- */
   #run { padding: 0; -webkit-justify-content: center; justify-content: center; }
-  #digits { font-weight: 200; line-height: 1; white-space: nowrap; letter-spacing: -0.02em; }
+  #digits { line-height: 1; white-space: nowrap; }
   #digits.warn { color: var(--warn); }
-  #digits.danger { color: var(--danger); font-weight: 300; }
+  #digits.danger { color: var(--danger); }
+  /* Her karakter sabit genişlikte: rakam değiştikçe yazı kaymaz */
+  .ch { display: inline-block; text-align: center; }
+  .seg { display: inline-block; vertical-align: top; height: 1em; }
+  .seg .off { opacity: .09; }
   #status {
     font-size: 24px; font-weight: 600; letter-spacing: 3px; color: var(--muted); height: 34px; margin-top: 8px;
   }
@@ -116,7 +135,7 @@
 <body>
 
 <!-- ===== Süre seçme ===== -->
-<div class="view" id="setup">
+<div class="view" id="setup"><div class="inner">
   <div class="title">GERİ SAYIM</div>
   <div class="picker">
     <div class="unit" data-unit="h">
@@ -155,6 +174,9 @@
     <button class="preset" data-sec="3600">1 saat</button>
   </div>
 
+  <div class="fontsTitle">YAZI TİPİ</div>
+  <div class="fonts" id="fonts"></div>
+
   <button class="big" id="start">BAŞLAT</button>
 
   <div class="opts">
@@ -165,7 +187,7 @@
     Ekranın kapanmaması için: Ayarlar &rsaquo; Ekran ve Parlaklık &rsaquo; Otomatik Kilit &rsaquo; <b>Hiçbir Zaman</b>.
     Ses gelmezse iPad'in yan düğmesinin sessize alınmadığını kontrol edin.
   </div>
-</div>
+</div></div>
 
 <!-- ===== Sayaç ===== -->
 <div class="view hidden" id="run">
@@ -199,6 +221,116 @@
   var pick = store.get('pick', 300);
   var run = store.get('run', null);
   var sound = store.get('sound', true);
+
+  // ---------- Yazı tipleri ----------
+  // iPad'de (iOS 12) hazır bulunan fontlar; sondakiler bilgisayarda deneme için yedek.
+  var SYS = '-apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  var FONTS = [
+    { id: 'ince',    name: 'İnce',     family: SYS, weight: 200 },
+    { id: 'normal',  name: 'Normal',   family: SYS, weight: 400 },
+    { id: 'kalin',   name: 'Kalın',    family: SYS, weight: 700 },
+    { id: 'avenir',  name: 'Avenir',   family: '"Avenir Next", Avenir, "Segoe UI", sans-serif', weight: 500 },
+    { id: 'futura',  name: 'Futura',   family: 'Futura, "Century Gothic", sans-serif', weight: 500 },
+    { id: 'klasik',  name: 'Klasik',   family: 'Didot, "Bodoni 72", "Times New Roman", serif', weight: 400 },
+    { id: 'daktilo', name: 'Daktilo',  family: '"American Typewriter", "Courier New", monospace', weight: 400 },
+    { id: 'kalem',   name: 'Kalem',    family: '"Marker Felt", "Chalkboard SE", "Comic Sans MS", cursive', weight: 400 },
+    { id: 'dijital', name: 'Dijital',  seg: true }
+  ];
+  var fontId = store.get('font', 'ince');
+  function currentFont() {
+    for (var i = 0; i < FONTS.length; i++) if (FONTS[i].id === fontId) return FONTS[i];
+    return FONTS[0];
+  }
+
+  // Seçilen fontta en geniş rakamın ve ":" işaretinin genişliği (em cinsinden)
+  var widthCache = {};
+  function charWidths(f) {
+    if (widthCache[f.id]) return widthCache[f.id];
+    var s = document.createElement('span');
+    s.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-size:100px;' +
+      'font-variant-numeric:tabular-nums;font-family:' + f.family + ';font-weight:' + f.weight;
+    document.body.appendChild(s);
+    var max = 0;
+    for (var d = 0; d <= 9; d++) { s.textContent = String(d); max = Math.max(max, s.offsetWidth); }
+    s.textContent = ':';
+    var colon = s.offsetWidth;
+    document.body.removeChild(s);
+    return (widthCache[f.id] = { d: max / 100 * 1.02, c: colon / 100 });
+  }
+
+  // Dijital görünüm: her rakam 7 parçalı (7 segment) bir SVG olarak çizilir. Font dosyası gerekmez.
+  var SEG_ON = {
+    '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
+    '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'
+  };
+  var SEG_SHAPES = (function () {
+    var t = 10, g = 2;
+    function hz(x1, x2, y) {
+      return [x1, y, x1 + t / 2, y - t / 2, x2 - t / 2, y - t / 2, x2, y, x2 - t / 2, y + t / 2, x1 + t / 2, y + t / 2].join(',');
+    }
+    function vt(x, y1, y2) {
+      return [x, y1, x + t / 2, y1 + t / 2, x + t / 2, y2 - t / 2, x, y2, x - t / 2, y2 - t / 2, x - t / 2, y1 + t / 2].join(',');
+    }
+    return {
+      a: hz(5 + g, 59 - g, 5),  g: hz(5 + g, 59 - g, 55), d: hz(5 + g, 59 - g, 105),
+      f: vt(5, 5 + g, 55 - g),  b: vt(59, 5 + g, 55 - g),
+      e: vt(5, 55 + g, 105 - g), c: vt(59, 55 + g, 105 - g)
+    };
+  })();
+  function segChar(ch) {
+    if (ch === ':') {
+      return '<svg class="seg" viewBox="0 0 26 110" style="width:.24em"><g fill="currentColor">' +
+        '<rect x="8" y="28" width="10" height="10"/><rect x="8" y="72" width="10" height="10"/></g></svg>';
+    }
+    var on = SEG_ON[ch] || '', out = '';
+    for (var k in SEG_SHAPES) {
+      out += '<polygon points="' + SEG_SHAPES[k] + '"' + (on.indexOf(k) < 0 ? ' class="off"' : '') + '/>';
+    }
+    // Hafif eğik, gerçek dijital saatler gibi
+    return '<svg class="seg" viewBox="-6 0 76 110" style="width:.62em;margin:0 .02em">' +
+      '<g fill="currentColor" transform="skewX(-6) translate(6 0)">' + out + '</g></svg>';
+  }
+
+  // Bir elemana saati seçilen fontla yazar
+  function setDigits(el, text, f) {
+    var html = '';
+    if (f.seg) {
+      for (var i = 0; i < text.length; i++) html += segChar(text.charAt(i));
+    } else {
+      var w = charWidths(f);
+      for (var j = 0; j < text.length; j++) {
+        var c = text.charAt(j);
+        html += '<span class="ch" style="width:' + (c === ':' ? w.c : w.d).toFixed(3) + 'em">' + c + '</span>';
+      }
+    }
+    el.style.fontFamily = f.seg ? '' : f.family;
+    el.style.fontWeight = f.seg ? '' : f.weight;
+    el.innerHTML = html; // yalnızca rakam ve ":" içerir
+  }
+
+  function buildFontButtons() {
+    var box = $('fonts');
+    box.innerHTML = '';
+    FONTS.forEach(function (f) {
+      var b = document.createElement('button');
+      b.className = 'font' + (f.id === fontId ? ' on' : '');
+      var smp = document.createElement('div');
+      smp.className = 'smp num';
+      setDigits(smp, '12:45', f);
+      var nm = document.createElement('div');
+      nm.className = 'nm';
+      nm.textContent = f.name;
+      b.appendChild(smp); b.appendChild(nm);
+      b.addEventListener('click', function () {
+        fontId = f.id;
+        store.set('font', fontId);
+        var all = box.querySelectorAll('.font');
+        for (var i = 0; i < all.length; i++) all[i].className = 'font';
+        b.className = 'font on';
+      });
+      box.appendChild(b);
+    });
+  }
 
   // ---------- Ses (Web Audio; iOS'ta ilk dokunuşta açılmalı) ----------
   var AC = window.AudioContext || window.webkitAudioContext;
@@ -337,7 +469,7 @@
     var d = $('digits');
 
     if (text !== lastShown) {
-      d.textContent = text;
+      setDigits(d, text, currentFont());
       // Son 3 saniyede tık sesi
       if (!done && !run.paused && lastShown !== null && sec <= 3 && sec >= 1) tick();
       lastShown = text;
@@ -475,6 +607,7 @@
 
   // ---------- Başlangıç: yarım kalan sayaç varsa devam et ----------
   showPick();
+  buildFontButtons();
   if (run && run.total) {
     // Bir dakikadan uzun süre önce bitmiş bir sayaç için alarm çalma
     enterRun(!run.paused && Date.now() - run.endAt > 60000);
