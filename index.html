@@ -25,6 +25,7 @@
     --danger: #ff3b30;
     --ok: #34c759;
     --digit: #f5f5f5; /* kullanıcının seçtiği rakam rengi (JS ile değişir) */
+    --runbg: #000;    /* kullanıcının seçtiği sayaç arka planı (JS ile değişir) */
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
@@ -59,17 +60,23 @@
   .fonts { margin-top: 6px; max-width: 900px; text-align: center; }
   .font {
     display: inline-block; vertical-align: top; margin: 4px; padding: 7px 8px 5px; min-width: 78px;
-    border-radius: 12px; background: var(--panel); border: 2px solid transparent;
+    border-radius: 12px; background: var(--runbg); border: 2px solid var(--panel2);
   }
   .font.on { border-color: var(--accent); }
   .font .smp { font-size: 24px; line-height: 1; height: 26px; white-space: nowrap; color: var(--digit); }
-  .colors { margin-top: 12px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
-  .colors .lbl { font-size: 14px; color: var(--muted); letter-spacing: .5px; margin-right: 8px; }
-  .swatch {
-    width: 38px; height: 38px; margin: 0 5px; border-radius: 50%; padding: 0;
-    border: 3px solid var(--bg); box-shadow: 0 0 0 2px transparent;
+  .colors {
+    margin-top: 10px; max-width: 980px;
+    display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap;
+    -webkit-justify-content: center; justify-content: center;
   }
-  .swatch.on { box-shadow: 0 0 0 2px var(--text); }
+  .grp { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 4px 14px; }
+  .grp .lbl { font-size: 14px; color: var(--muted); letter-spacing: .5px; margin-right: 6px; }
+  .swatch {
+    width: 36px; height: 36px; margin: 0 4px; border-radius: 50%; padding: 0;
+    border: 3px solid var(--bg);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 0 2px transparent; /* siyah renk de görünsün */
+  }
+  .swatch.on { box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 0 2px var(--text); }
   .font .nm { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .title { font-size: 22px; font-weight: 600; color: var(--muted); margin-bottom: 18px; letter-spacing: .5px; }
   .picker { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
@@ -99,7 +106,7 @@
   .tip { margin-top: 18px; font-size: 13px; color: #6d6d75; max-width: 560px; text-align: center; line-height: 1.5; }
 
   /* ---------- Sayaç ekranı ---------- */
-  #run { padding: 0; -webkit-justify-content: center; justify-content: center; }
+  #run { padding: 0; -webkit-justify-content: center; justify-content: center; background: var(--runbg); }
   #digits { line-height: 1; white-space: nowrap; color: var(--digit); }
   #digits.warn { color: var(--warn); }
   #digits.danger { color: var(--danger); }
@@ -114,7 +121,7 @@
   @-webkit-keyframes blink { to { visibility: hidden; } }
   @keyframes blink { to { visibility: hidden; } }
 
-  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: #111; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(128,128,128,.22); }
   .bar i { display: block; height: 100%; width: 100%; background: var(--digit); -webkit-transform-origin: 0 0; transform-origin: 0 0; }
 
   .controls {
@@ -184,7 +191,10 @@
 
   <div class="fontsTitle">YAZI TİPİ</div>
   <div class="fonts" id="fonts"></div>
-  <div class="colors" id="colors"><span class="lbl">RENK</span></div>
+  <div class="colors">
+    <div class="grp" id="colors"><span class="lbl">RENK</span></div>
+    <div class="grp" id="bgs"><span class="lbl">ARKA PLAN</span></div>
+  </div>
 
   <button class="big" id="start">BAŞLAT</button>
 
@@ -326,32 +336,67 @@
     { id: 'turkuaz', name: 'Turkuaz',   val: '#2ee6d6' },
     { id: 'mavi',   name: 'Mavi',       val: '#4da3ff' },
     { id: 'mor',    name: 'Mor',        val: '#a78bfa' },
-    { id: 'pembe',  name: 'Pembe',      val: '#ff6fb5' }
+    { id: 'pembe',  name: 'Pembe',      val: '#ff6fb5' },
+    { id: 'siyah',  name: 'Siyah',      val: '#111111' }
+  ];
+  // Sayaç ekranının arka planı. "light": açık zeminde uyarı sarısı koyulaştırılır.
+  var BGS = [
+    { id: 'siyah',    name: 'Siyah',      val: '#000000' },
+    { id: 'gri',      name: 'Koyu gri',   val: '#26282d' },
+    { id: 'lacivert', name: 'Lacivert',   val: '#0b1d45' },
+    { id: 'yesil',    name: 'Koyu yeşil', val: '#0c2e1d' },
+    { id: 'bordo',    name: 'Bordo',      val: '#3d0b16' },
+    { id: 'mor',      name: 'Koyu mor',   val: '#2a1548' },
+    { id: 'beyaz',    name: 'Beyaz',      val: '#ffffff', light: true }
   ];
   var colorId = store.get('color', 'beyaz');
-  function applyColor() {
-    var c = COLORS[0];
-    for (var i = 0; i < COLORS.length; i++) if (COLORS[i].id === colorId) c = COLORS[i];
-    document.documentElement.style.setProperty('--digit', c.val);
+  var bgId = store.get('bg', 'siyah');
+
+  function find(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0];
   }
-  function buildColorButtons() {
-    var box = $('colors');
-    COLORS.forEach(function (c) {
+  function applyColors() {
+    var root = document.documentElement.style, bg = find(BGS, bgId);
+    root.setProperty('--digit', find(COLORS, colorId).val);
+    root.setProperty('--runbg', bg.val);
+    root.setProperty('--warn', bg.light ? '#c98200' : '#ffcc33');
+  }
+
+  // Renk satırı: tıklanan yuvarlağı seçili yapar
+  function buildSwatches(boxId, list, getId, setId) {
+    var box = $(boxId);
+    var all = [];
+    function mark() {
+      for (var i = 0; i < all.length; i++) all[i].className = 'swatch' + (list[i].id === getId() ? ' on' : '');
+    }
+    list.forEach(function (c) {
       var b = document.createElement('button');
-      b.className = 'swatch' + (c.id === colorId ? ' on' : '');
       b.style.background = c.val;
       b.setAttribute('aria-label', c.name);
-      b.addEventListener('click', function () {
-        colorId = c.id;
-        store.set('color', colorId);
-        applyColor();
-        var all = box.querySelectorAll('.swatch');
-        for (var i = 0; i < all.length; i++) all[i].className = 'swatch';
-        b.className = 'swatch on';
-      });
+      b.addEventListener('click', function () { setId(c.id); refreshSwatches(); });
+      all.push(b);
       box.appendChild(b);
     });
-    applyColor();
+    mark();
+    return mark;
+  }
+
+  var markColor, markBg;
+  function refreshSwatches() { applyColors(); markColor(); markBg(); }
+
+  function buildColorButtons() {
+    markColor = buildSwatches('colors', COLORS, function () { return colorId; }, function (id) {
+      colorId = id; store.set('color', id);
+    });
+    markBg = buildSwatches('bgs', BGS, function () { return bgId; }, function (id) {
+      bgId = id; store.set('bg', id);
+      // Rakamlar zeminde kaybolmasın: beyaz zeminde beyaz rakam siyaha, siyah zeminde siyah rakam beyaza döner
+      var light = find(BGS, id).light;
+      if (light && colorId === 'beyaz') { colorId = 'siyah'; store.set('color', colorId); }
+      if (!light && colorId === 'siyah') { colorId = 'beyaz'; store.set('color', colorId); }
+    });
+    applyColors();
   }
 
   function buildFontButtons() {

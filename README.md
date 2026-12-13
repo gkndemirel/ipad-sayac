@@ -7,7 +7,7 @@ Eski iPad'ler (iOS 12 / Safari 12) için tam ekran geri sayım. Tek bir HTML dos
 ## Kullanım
 
 1. iPad'de Safari ile adresi açın, ardından Paylaş > **Ana Ekrana Ekle**'ye basın.
-2. Süreyi +/− düğmeleriyle ya da hazır sürelerden seçin. **Yazı tipi** satırından saatin görünümünü seçin (İnce, Normal, Kalın, Avenir, Futura, Klasik, Daktilo, Kalem, Dijital) ve **Renk** satırından rakam rengini seçin. Sonra **BAŞLAT**'a basın.
+2. Süreyi +/− düğmeleriyle ya da hazır sürelerden seçin. **Yazı tipi** satırından saatin görünümünü seçin (İnce, Normal, Kalın, Avenir, Futura, Klasik, Daktilo, Kalem, Dijital) , **Renk** satırından rakam rengini, **Arka plan** satırından sayaç ekranının zeminini seçin. Sonra **BAŞLAT**'a basın.
 3. Sayaç çalışırken ekrana dokunduğunuzda Duraklat, +1 dk ve Bitir düğmeleri çıkar.
 4. Süre dolunca ekran kırmızı yanıp söner ve alarm çalar. Ekrana dokununca alarm susar.
 
