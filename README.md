@@ -1,6 +1,6 @@
 # iPad Sayaç
 
-Eski iPad'ler (iOS 12 / Safari 12) için tam ekran geri sayım. Tek bir HTML dosyası, kurulum gerektirmez.
+Eski iPad'ler (iOS 12 / Safari 12) için tam ekran geri sayım ve kronometre. Tek bir HTML dosyası, kurulum gerektirmez.
 
 **Adres:** https://gkndemirel.github.io/ipad-sayac/
 
@@ -16,6 +16,15 @@ Eski iPad'ler (iOS 12 / Safari 12) için tam ekran geri sayım. Tek bir HTML dos
 5. Sayaç çalışırken ekrana dokunduğunuzda Duraklat, +1 dk ve Bitir düğmeleri çıkar.
 6. Süre dolunca ekran kırmızı yanıp söner ve seçilen alarm sesi çalar. Ekrana dokununca alarm susar.
 
+### Kronometre
+
+Üstteki **Kronometre** seçeneğine dokunup **BAŞLAT**'a basın. Süre 0'dan yukarı, onda bir saniyeyle sayar.
+
+- **Durdur / Devam:** süreyi durdurur, kaldığı yerden sürdürür.
+- **Tur:** çalışırken ara süreyi listeye ekler (turun süresi ve toplam).
+- **Sıfırla:** durdurulmuşken süreyi ve turları siler.
+- **Çıkış:** ayar ekranına döner.
+
 ## iPad ayarları
 
 - **Ekranın kapanmaması için:** Ayarlar > Ekran ve Parlaklık > Otomatik Kilit > Hiçbir Zaman.
@@ -27,6 +36,6 @@ Eski iPad'ler (iOS 12 / Safari 12) için tam ekran geri sayım. Tek bir HTML dos
 - Süre dolunca sayaç 00:00'da durur.
 - İlk açılıştan sonra internet olmadan da çalışır (dosyalar cihazda saklanır).
 - Sayaç bitiş zamanını cihazda saklar. Sayfa kapanıp açılsa da kaldığı yerden devam eder.
-- Uygulama açıldığında ya da arka plandan döndüğünde yeni sürüm olup olmadığına bakar; varsa ve çalışan bir sayaç yoksa kendini yeniler.
+- Uygulama açıldığında ya da arka plandan döndüğünde yeni sürüm olup olmadığına bakar; varsa ve çalışan bir sayaç ya da kronometre yoksa kendini yeniler.
   - **Geliştirirken:** Her güncellemede `index.html` içindeki `APP_VERSION` ile `version.json` birlikte artırılmalı.
 - Kod, Safari 12'de olmayan JavaScript ve CSS özelliklerini bilerek kullanmaz.

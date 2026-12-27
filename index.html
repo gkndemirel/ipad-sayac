@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Sayaç</title>
 <!--
-  iPad Air (iOS 12 / Safari 12) için tam ekran geri sayım.
+  iPad Air (iOS 12 / Safari 12) için tam ekran geri sayım ve kronometre.
   Bilerek KULLANILMAYANLAR: ?. ve ?? operatörleri, flex "gap", CSS aspect-ratio, Wake Lock API.
 -->
 <style>
@@ -78,7 +78,11 @@
   }
   .swatch.on { box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 0 2px var(--text); }
   .font .nm { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .title { font-size: 22px; font-weight: 600; color: var(--muted); margin-bottom: 18px; letter-spacing: .5px; }
+  /* Geri sayım / Kronometre seçimi */
+  .modes { margin-bottom: 14px; padding: 4px; border-radius: 28px; background: var(--panel); white-space: nowrap; }
+  .modes button { padding: 10px 26px; min-width: 170px; border-radius: 24px; font-size: 19px; font-weight: 600; color: var(--muted); }
+  .modes button.on { background: var(--panel2); color: var(--text); }
+  #swPreview { font-size: 110px; line-height: 1; white-space: nowrap; color: var(--digit); background: var(--runbg); border-radius: 24px; padding: 34px 44px; margin: 14px 0 6px; }
   .picker { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
   .unit { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; }
   /* Rakamlar dokununca sayı klavyesiyle yazılabilen kutular */
@@ -157,6 +161,23 @@
   .ctrl.primary:active { background: #e08a10; }
   .hint { position: absolute; top: 18px; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font-size: 14px; color: #55555c; }
 
+  .ctrl[disabled] { opacity: .35; }
+
+  /* ---------- Kronometre ekranı ---------- */
+  #watch { padding: 20px 0 110px; background: var(--runbg); }
+  #swDigits { line-height: 1; white-space: nowrap; color: var(--digit); }
+  .tenth { display: inline-block; font-size: .5em; line-height: 1; }
+  #swStatus { font-size: 20px; font-weight: 600; letter-spacing: 3px; color: var(--muted); height: 28px; margin-top: 8px; }
+  #laps {
+    width: 480px; max-width: 90%; max-height: 30%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    margin-top: 10px; color: var(--digit); font-size: 22px;
+    -webkit-flex-shrink: 0; flex-shrink: 0;
+  }
+  .lap { display: -webkit-flex; display: flex; padding: 7px 10px; border-bottom: 1px solid rgba(128,128,128,.35); }
+  .lap span { -webkit-flex: 1; flex: 1; text-align: right; }
+  .lap span:first-child { text-align: left; opacity: .7; }
+  .lap span:last-child { opacity: .7; }
+
   /* Süre doldu: ekran yanıp söner */
   #run.done { -webkit-animation: flash 1s infinite; animation: flash 1s infinite; }
   #run.done.quiet { -webkit-animation: none; animation: none; background: #3a0b09; }
@@ -170,8 +191,12 @@
 
 <!-- ===== Süre seçme ===== -->
 <div class="view" id="setup"><div class="inner">
-  <div class="title">GERİ SAYIM</div>
-  <div class="picker">
+  <div class="modes" id="modes">
+    <button data-mode="geri">Geri sayım</button><button data-mode="krono">Kronometre</button>
+  </div>
+  <div id="swPreview" class="num forWatch"></div>
+  <div class="pickHint forWatch">0'dan başlar, siz durdurana kadar sayar; tur süresi de alabilirsiniz</div>
+  <div class="picker forDown">
     <div class="unit" data-unit="h">
       <button class="step" data-d="1">+</button>
       <input class="val num" id="vh" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Saat">
@@ -194,10 +219,10 @@
     </div>
   </div>
 
-  <div class="pickHint">Rakama dokunup yazabilir ya da +/− ile ayarlayabilirsiniz</div>
+  <div class="pickHint forDown">Rakama dokunup yazabilir ya da +/− ile ayarlayabilirsiniz</div>
 
-  <div class="fontsTitle">ALARM SESİ <span style="letter-spacing:0">(dokununca dinletir)</span></div>
-  <div class="sounds" id="sounds"></div>
+  <div class="fontsTitle forDown">ALARM SESİ <span style="letter-spacing:0">(dokununca dinletir)</span></div>
+  <div class="sounds forDown" id="sounds"></div>
 
   <div class="fontsTitle">YAZI TİPİ</div>
   <div class="fonts" id="fonts"></div>
@@ -210,7 +235,7 @@
 
   <div class="tip">
     Ekranın kapanmaması için: Ayarlar &rsaquo; Ekran ve Parlaklık &rsaquo; Otomatik Kilit &rsaquo; <b>Hiçbir Zaman</b>.
-    Ses gelmezse iPad'in yan düğmesinin sessize alınmadığını kontrol edin.
+    <span class="forDown">Ses gelmezse iPad'in yan düğmesinin sessize alınmadığını kontrol edin.</span>
   </div>
 </div></div>
 
@@ -225,6 +250,18 @@
     <button class="ctrl" id="stop">Bitir</button>
   </div>
   <div class="bar"><i id="bar"></i></div>
+</div>
+
+<!-- ===== Kronometre ===== -->
+<div class="view hidden" id="watch">
+  <div id="swDigits" class="num"></div>
+  <div id="swStatus"></div>
+  <div id="laps" class="num hidden"></div>
+  <div class="controls">
+    <button class="ctrl primary" id="swToggle">Durdur</button>
+    <button class="ctrl" id="swLap">Tur</button>
+    <button class="ctrl" id="swExit">Çıkış</button>
+  </div>
 </div>
 
 <script>
@@ -245,6 +282,10 @@
   // run: { total, endAt (ms, çalışırken), left (ms, duraklatılmışken), paused }
   var pick = store.get('pick', 300);
   var run = store.get('run', null);
+  // Kronometre: { startAt (ms, çalışırken), acc (durdurulana kadar biriken ms), running, laps: [toplam ms, ...] }
+  var watch = store.get('watch', null);
+  var mode = store.get('mode', 'geri'); // 'geri' | 'krono'
+  function busy() { return !!(run || watch); }
   // Eski sürümdeki "Ses: Kapalı" ayarı "Sessiz" olarak taşınır
   var alarmId = store.get('alarm', store.get('sound', true) === false ? 'sessiz' : 'bip');
   // Ses seviyesi 1–5. Üst sınırı iPad'in kendi ses düğmeleri belirler; bu ayar onun içinde ayarlar.
@@ -283,8 +324,10 @@
     for (var d = 0; d <= 9; d++) { s.textContent = String(d); max = Math.max(max, s.offsetWidth); }
     s.textContent = ':';
     var colon = s.offsetWidth;
+    s.textContent = ',';
+    var comma = s.offsetWidth;
     document.body.removeChild(s);
-    return (widthCache[f.id] = { d: max / 100 * 1.02, c: colon / 100 });
+    return (widthCache[f.id] = { d: max / 100 * 1.02, c: colon / 100, v: comma / 100 });
   }
 
   // Dijital görünüm: her rakam 7 parçalı (7 segment) bir SVG olarak çizilir. Font dosyası gerekmez.
@@ -311,6 +354,9 @@
       return '<svg class="seg" viewBox="0 0 26 110" style="width:.24em"><g fill="currentColor">' +
         '<rect x="8" y="28" width="10" height="10"/><rect x="8" y="72" width="10" height="10"/></g></svg>';
     }
+    if (ch === ',') {
+      return '<svg class="seg" viewBox="0 0 20 110" style="width:.18em"><rect x="4" y="98" width="12" height="12" fill="currentColor"/></svg>';
+    }
     var on = SEG_ON[ch] || '', out = '';
     for (var k in SEG_SHAPES) {
       out += '<polygon points="' + SEG_SHAPES[k] + '"' + (on.indexOf(k) < 0 ? ' class="off"' : '') + '/>';
@@ -329,12 +375,12 @@
       var w = charWidths(f);
       for (var j = 0; j < text.length; j++) {
         var c = text.charAt(j);
-        html += '<span class="ch" style="width:' + (c === ':' ? w.c : w.d).toFixed(3) + 'em">' + c + '</span>';
+        html += '<span class="ch" style="width:' + (c === ':' ? w.c : c === ',' ? w.v : w.d).toFixed(3) + 'em">' + c + '</span>';
       }
     }
     el.style.fontFamily = f.seg ? '' : f.family;
     el.style.fontWeight = f.seg ? '' : f.weight;
-    el.innerHTML = html; // yalnızca rakam ve ":" içerir
+    el.innerHTML = html; // yalnızca rakam, ":" ve "," içerir
   }
 
   // ---------- Rakam rengi ----------
@@ -425,6 +471,7 @@
       b.addEventListener('click', function () {
         fontId = f.id;
         store.set('font', fontId);
+        showPreview();
         var all = box.querySelectorAll('.font');
         for (var i = 0; i < all.length; i++) all[i].className = 'font';
         b.className = 'font on';
@@ -577,8 +624,28 @@
   function showPick() {
     var h = Math.floor(pick / 3600), m = Math.floor(pick % 3600 / 60), s = pick % 60;
     $('vh').value = h; $('vm').value = pad(m); $('vs').value = pad(s);
-    $('start').disabled = pick <= 0;
+    $('start').disabled = mode === 'geri' && pick <= 0;
   }
+
+  // Seçili moda göre ekranın ilgili bölümlerini gösterir
+  function showMode() {
+    var krono = mode === 'krono', i, el;
+    el = document.querySelectorAll('.forDown');
+    for (i = 0; i < el.length; i++) el[i].classList.toggle('hidden', krono);
+    el = document.querySelectorAll('.forWatch');
+    for (i = 0; i < el.length; i++) el[i].classList.toggle('hidden', !krono);
+    el = $('modes').children;
+    for (i = 0; i < el.length; i++) el[i].className = el[i].getAttribute('data-mode') === mode ? 'on' : '';
+    showPick();
+  }
+  function showPreview() { makeWatchFace($('swPreview'))(0); }
+  $('modes').addEventListener('click', function (e) {
+    var m = e.target.getAttribute('data-mode');
+    if (!m) return;
+    mode = m;
+    store.set('mode', mode);
+    showMode();
+  });
 
   // Elle yazılan değerleri sınırlar içinde (saat 0–23, dakika/saniye 0–59) süreye çevirir
   function commitInputs() {
@@ -648,6 +715,12 @@
   }
 
   $('start').addEventListener('click', function () {
+    if (mode === 'krono') {
+      watch = { startAt: Date.now(), acc: 0, running: true, laps: [] };
+      store.set('watch', watch);
+      enterWatch();
+      return;
+    }
     commitInputs();
     if (pick <= 0) return;
     unlockAudio();
@@ -666,11 +739,11 @@
   }
 
   // Rakamları ekrana sığacak en büyük boyuta getir
-  function fit() {
-    var d = $('digits');
+  function fit() { fitDigits($('digits'), 0.62); }
+  function fitDigits(d, maxH) {
     d.style.fontSize = '100px';
     var w = d.offsetWidth || 1, h = d.offsetHeight || 1;
-    var W = window.innerWidth * 0.94, H = window.innerHeight * 0.62;
+    var W = window.innerWidth * 0.94, H = window.innerHeight * maxH;
     d.style.fontSize = Math.floor(100 * Math.min(W / w, H / h)) + 'px';
   }
 
@@ -817,8 +890,96 @@
     if ($('run').classList.contains('done') || confirm('Sayaç durdurulsun mu?')) leaveRun();
   });
 
-  window.addEventListener('resize', function () { if (!$('run').classList.contains('hidden')) fit(); });
-  window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+  // ---------- Kronometre ekranı ----------
+  var watchLoop = null, drawWatch = null, watchLen = 0;
+
+  // Büyük saat + küçük onda bir saniye. Yalnızca değişen kısmı yeniden çizen bir işlev döndürür.
+  function makeWatchFace(el) {
+    var f = currentFont(), main = document.createElement('span'), tenth = document.createElement('span');
+    var lastMain = null, lastTenth = null;
+    main.style.display = 'inline-block';
+    tenth.className = 'tenth';
+    main.style.verticalAlign = tenth.style.verticalAlign = f.seg ? 'bottom' : 'baseline';
+    el.innerHTML = '';
+    el.appendChild(main); el.appendChild(tenth);
+    return function (ms) {
+      var a = fmt(Math.floor(ms / 1000)), b = ',' + Math.floor(ms % 1000 / 100);
+      if (a !== lastMain) { setDigits(main, a, f); lastMain = a; }
+      if (b !== lastTenth) { setDigits(tenth, b, f); lastTenth = b; }
+      return a.length;
+    };
+  }
+  function fmtTenth(ms) { return fmt(Math.floor(ms / 1000)) + ',' + Math.floor(ms % 1000 / 100); }
+  function elapsed() { return Math.max(0, watch.acc + (watch.running ? Date.now() - watch.startAt : 0)); }
+
+  function renderWatch() {
+    var len = drawWatch(elapsed());
+    if (len !== watchLen) { watchLen = len; fitWatch(); } // 1 saati geçince rakam sayısı artar
+  }
+  function fitWatch() { fitDigits($('swDigits'), watch && watch.laps.length ? 0.36 : 0.55); }
+
+  // Turlar: en yenisi üstte; tur no, turun süresi, o andaki toplam
+  function renderLaps() {
+    var html = '', l = watch.laps;
+    for (var i = l.length - 1; i >= 0; i--) {
+      html += '<div class="lap"><span>Tur ' + (i + 1) + '</span><span>' + fmtTenth(l[i] - (i ? l[i - 1] : 0)) +
+        '</span><span>' + fmtTenth(l[i]) + '</span></div>';
+    }
+    $('laps').innerHTML = html;
+    $('laps').scrollTop = 0;
+    $('laps').classList.toggle('hidden', !l.length);
+  }
+
+  // Durum değişince: kaydet, düğmeleri ve döngüyü ayarla
+  function syncWatch() {
+    store.set('watch', watch);
+    var zero = !watch.running && watch.acc === 0;
+    $('swToggle').textContent = watch.running ? 'Durdur' : zero ? 'Başlat' : 'Devam';
+    $('swLap').textContent = watch.running || zero ? 'Tur' : 'Sıfırla';
+    $('swLap').disabled = zero;
+    $('swStatus').textContent = watch.running || zero ? '' : 'DURDURULDU';
+    clearInterval(watchLoop); watchLoop = null;
+    if (watch.running) watchLoop = setInterval(renderWatch, 50);
+    renderWatch();
+  }
+
+  function enterWatch() {
+    $('setup').classList.add('hidden');
+    $('watch').classList.remove('hidden');
+    drawWatch = makeWatchFace($('swDigits'));
+    watchLen = 0;
+    renderLaps();
+    syncWatch();
+  }
+
+  $('swToggle').addEventListener('click', function () {
+    if (watch.running) { watch.acc = elapsed(); watch.running = false; }
+    else { watch.startAt = Date.now(); watch.running = true; }
+    syncWatch();
+  });
+  $('swLap').addEventListener('click', function () {
+    if (watch.running) watch.laps.push(elapsed());
+    else { watch.acc = 0; watch.laps = []; }
+    renderLaps();
+    syncWatch();
+    fitWatch();
+  });
+  $('swExit').addEventListener('click', function () {
+    if (elapsed() > 0 && !confirm('Kronometre kapatılsın mı? Süre ve turlar silinir.')) return;
+    clearInterval(watchLoop); watchLoop = null;
+    watch = null;
+    store.set('watch', null);
+    $('watch').classList.add('hidden');
+    $('setup').classList.remove('hidden');
+    setTimeout(checkUpdate, 500);
+  });
+
+  function refit() {
+    if (run) fit();
+    if (watch) fitWatch();
+  }
+  window.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', function () { setTimeout(refit, 300); });
   // Ekran kilitlenip açıldığında sesi yeniden etkinleştir
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
@@ -833,20 +994,20 @@
 
   // ---------- Kendi kendini güncelleme ----------
   // Ana ekran uygulaması iPad'de arka planda bekletildiği için kendiliğinden yenilenmez.
-  // version.json'daki numara bundan farklıysa ve çalışan bir sayaç yoksa sayfa yenilenir.
+  // version.json'daki numara bundan farklıysa ve çalışan bir sayaç ya da kronometre yoksa sayfa yenilenir.
   // DİKKAT: Her güncellemede bu numara ile version.json birlikte artırılmalı.
-  var APP_VERSION = 8;
+  var APP_VERSION = 9;
   function checkUpdate() {
-    if (run || !window.fetch) return; // çalışan, duraklatılmış ya da yeni bitmiş sayaç asla bölünmez
+    if (busy() || !window.fetch) return; // çalışan, duraklatılmış ya da yeni bitmiş sayaç asla bölünmez
     fetch('version.json?_=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (!d || !d.v || d.v === APP_VERSION || run) return;
+        if (!d || !d.v || d.v === APP_VERSION || busy()) return;
         // Aynı sürüm için 15 dakikada en fazla bir deneme: sayfa yine eski gelirse döngüye girmesin
         var tried = store.get('tried', null);
         if (tried && tried.v === d.v && Date.now() - tried.at < 15 * 60000) return;
         store.set('tried', { v: d.v, at: Date.now() });
-        var reload = function () { if (!run) location.reload(); };
+        var reload = function () { if (!busy()) location.reload(); };
         var sw = navigator.serviceWorker;
         if (sw && sw.getRegistration) {
           sw.getRegistration()
@@ -863,13 +1024,16 @@
   setInterval(function () { if (!document.hidden) checkUpdate(); }, 30 * 60000);
 
   // ---------- Başlangıç: yarım kalan sayaç varsa devam et ----------
-  showPick();
+  showMode();
+  showPreview();
   buildFontButtons();
   buildColorButtons();
   buildSoundButtons();
   if (run && run.total) {
     // Bir dakikadan uzun süre önce bitmiş bir sayaç için alarm çalma
     enterRun(!run.paused && Date.now() - run.endAt > 60000);
+  } else if (watch && watch.laps) {
+    enterWatch();
   }
 })();
 </script>
